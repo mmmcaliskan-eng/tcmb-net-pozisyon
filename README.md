@@ -66,6 +66,14 @@ Araçlar: `net_pozisyon_hesapla` (tek tarih), `net_pozisyon_csv` (dosya). Sunucu
 - II.3 (altın swapı dahil) net alacak olarak düşülür. Bu kalemi dışarıda bırakan hesaplar farklı sonuç verir.
 - EVDS verileri geriye dönük revize edilebilir.
 
+## Faydalanılan kaynaklar
+
+- Mahfi Eğilmez, [Rezervleri Hesaplama Rehberi](https://www.mahfiegilmez.com/2020/07/rezervleri-hesaplama-rehberi.html) (2020) ve [Rezerv Meselesi](https://www.mahfiegilmez.com/2021/03/rezerv-meselesi.html) (2021): analitik bilançodan net rezerv ve swap hariç net rezerv hesabı.
+- [@e507](https://x.com/e507): TCMB'nin net döviz pozisyonuna ilişkin düzenli hesap ve paylaşımlar.
+- [TCMB EVDS](https://evds3.tcmb.gov.tr): bütün veri serileri.
+
+Buradaki uygulama ve olası hatalar bu kaynaklara değil, depoya aittir.
+
 ## Test
 
 ```bash
