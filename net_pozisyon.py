@@ -2,7 +2,11 @@
 
 A = (döviz varlıkları - döviz yükümlülükleri) / aynı tarihli USD alış kuru
 B = A - swap
-swap = (aylık net swap - aynı ayın son yerli swap stoku) + o günkü yerli swap stoku
+swap = (aylık net swap - ay sonu NET yerli swap) + o günkü NET yerli swap
+
+NET yerli swap = alım yönlü stok - satım yönlü stok. Yalnız alım yönlüyü
+(brüt) almak, satımın yüksek olduğu dönemlerde pozisyonu birkaç milyar USD
+fazla düşük gösterir; bu yüzden net alınır.
 
 Birimler EVDS'deki gibidir: bilanço kalemleri bin TL, swap serileri milyon USD.
 Sonuçlar milyar USD'dir. Yalnızca standart kütüphane kullanır.
@@ -30,26 +34,43 @@ def net_swap(ii2: float, ii3: float) -> float:
     return abs(ii2) - ii3
 
 
+def net_yerli(alim: float, satim: float = 0.0) -> float:
+    """NET yerli swap stoku = alım yönlü - satım yönlü (milyon USD)."""
+    return alim - satim
+
+
 def hesapla(varlik_bin_tl: float, yukumluluk_bin_tl: float, usd_alis: float,
             ii2: float, ii3: float,
-            yerli_swap: float = 0.0, yerli_swap_ay_sonu: float = 0.0) -> Pozisyon:
-    """Tek bir tarih için hesap. Yurt dışı swapların ay içinde sabit kaldığını varsayar."""
+            yerli_swap_alim: float = 0.0, yerli_swap_satim: float = 0.0,
+            yerli_swap_alim_ay_sonu: float = 0.0,
+            yerli_swap_satim_ay_sonu: float = 0.0) -> Pozisyon:
+    """Tek bir tarih için hesap. Yurt dışı swapların ay içinde sabit kaldığını varsayar.
+
+    Yerli swap alım ve satım yönlü ayrı verilir; içeride netlenir (alım - satım).
+    """
     if usd_alis <= 0:
         raise ValueError("usd_alis sıfırdan büyük olmalı")
     a = (varlik_bin_tl - yukumluluk_bin_tl) * 1000 / usd_alis / 1e9
-    sw = (net_swap(ii2, ii3) - yerli_swap_ay_sonu + yerli_swap) / 1000
+    yerli_gun = net_yerli(yerli_swap_alim, yerli_swap_satim)
+    yerli_ay_sonu = net_yerli(yerli_swap_alim_ay_sonu, yerli_swap_satim_ay_sonu)
+    sw = (net_swap(ii2, ii3) - yerli_ay_sonu + yerli_gun) / 1000
     return Pozisyon(round(a, 2), round(sw, 2), round(a - sw, 2))
 
 
 ALANLAR = ("varlik_bin_tl", "yukumluluk_bin_tl", "usd_alis", "ii2", "ii3",
-           "yerli_swap", "yerli_swap_ay_sonu")
+           "yerli_swap_alim", "yerli_swap_satim",
+           "yerli_swap_alim_ay_sonu", "yerli_swap_satim_ay_sonu")
+ZORUNLU = ("tarih", "varlik_bin_tl", "yukumluluk_bin_tl", "usd_alis", "ii2", "ii3")
 
 
 def hesapla_csv(yol: str) -> list[dict]:
-    """Sütunları `tarih` ve ALANLAR olan bir CSV'nin her satırını hesaplar."""
+    """Sütunları `tarih` ve ALANLAR olan bir CSV'nin her satırını hesaplar.
+
+    Yerli swap sütunları (alım/satım) yoksa 0 varsayılır.
+    """
     with open(yol, encoding="utf-8-sig", newline="") as f:
         r = csv.DictReader(f)
-        eksik = {"tarih", *ALANLAR[:5]} - set(r.fieldnames or [])
+        eksik = set(ZORUNLU) - set(r.fieldnames or [])
         if eksik:
             raise ValueError(f"CSV'de eksik sütun: {', '.join(sorted(eksik))}")
         out = []
